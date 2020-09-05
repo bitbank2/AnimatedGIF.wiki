@@ -14,6 +14,8 @@ class AnimatedGIF {
     int playFrame(bool bSync, int *delayMilliseconds);
     int getCanvasWidth();
     int getCanvasHeight();
+    int getLastError();
+    int getInfo(GIFINFO *pInfo);
 
   private:
     GIFIMAGE _gif;
@@ -44,6 +46,24 @@ Returns the canvas width in pixels. This can be called any time after a successf
 **getCanvasWidth()**<br>
 Returns the canvas height in pixels.<br>
 <br>
+**getLastError()**<br>
+Returns the last error or 0 (GIF_SUCCESS) if there was none. See AnimatedGIF.h for a list of error codes<br>
+<br>
+**getInfo(GIFINFO *pINFO)**<br>
+Returns information about animated sequences (see structure below). This function may take a long time to return depending on the size of the file and if it's stored on a slow media such as a SDCard.<br>
+<br>
+
+The GIFINFO structure:<br>
+```C
+typedef struct gif_info_tag
+{
+  int32_t iFrameCount; // total frames in file
+  int32_t iDuration; // duration of animation in milliseconds
+  int32_t iMaxDelay; // maximum frame delay
+  int32_t iMinDelay; // minimum frame delay
+} GIFINFO;
+```
+
 ## The Callback Functions
 There are 5 callback functions defined by AnimatedGIF. If you're displaying a GIF from memory, then you only need to provide a single function - GIF_DRAW_CALLBACK because the memory 'file' functions are provided for you inside the AnimatedGIF library code. The example sketches contain code which implements this sufficiently to display most GIFs properly on any LCD. Let's see what's involved in implementing it. Here's the function prototype:<br>
 
@@ -51,7 +71,7 @@ There are 5 callback functions defined by AnimatedGIF. If you're displaying a GI
 typedef void (GIF_DRAW_CALLBACK)(GIFDRAW *pDraw);
 ```
 
-The GIFDRAW structure is defined like this:<br>
+The GIFDRAW structure:<br>
 
 ```C
 typedef struct gif_draw_tag
