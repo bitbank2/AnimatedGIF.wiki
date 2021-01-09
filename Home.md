@@ -16,6 +16,10 @@ class AnimatedGIF {
     int getCanvasHeight();
     int getLastError();
     int getInfo(GIFINFO *pInfo);
+    int allocFrameBuf(GIF_ALLOC_CALLBACK *pfnAlloc);
+    int freeFrameBuf(GIF_FREE_CALLBACK *pfnFree);
+    uint8_t *getFrameBuf();
+    int setDrawType(int iType);
 
   private:
     GIFIMAGE _gif;
@@ -46,6 +50,18 @@ Returns the canvas width in pixels. This can be called any time after a successf
 **getCanvasWidth()**<br>
 Returns the canvas height in pixels.<br>
 <br>
+**allocFrameBuf(GIF_ALLOC_CALLBACK *pfnAlloc)**<br>
+If your MCU/System has enough RAM to hold the entire canvas image, use this option to simplify and potentially speed up the drawing. By allocating a buffer, you allow the disposal options and transparent pixels to be drawn internally and then the draw function only needs to display the pixels instead of doing lower level operations on them. You provide a simple callback function that can allocate a block of memory.<br>
+<br>
+**freeFrameBuf(GIF_FREE_CALLBACK *pfnFree)**<br>
+When you're finished decoding the current image, this will free the internal buffer.<br>
+<br>
+**getFrameBuf()**<br>
+Returns the internal pointer to the canvas image. If you don't want to draw the GIF line by line, then after decoding a frame, this pointer will point to the start of the entire frame. You must successfully call allocFrameBuf() before using this.<br>
+<br>
+**setDrawType(int iDrawType)**<br>
+Another option to simplify the GIF_DRAW_CALLBACK code. By default, the pixels passed to the draw callback are 'raw' in that they need to be translated through the current palette. Call this function with GIF_DRAW_COOKED to have the AnimatedGIF library do the palette translation for you and then the draw function will get pixels read to send to the display. This option is only available when allocFrameBuf() has been called successfully because it requires more memory.<br>
+<br>
 **getLastError()**<br>
 Returns the last error or 0 (GIF_SUCCESS) if there was none. See AnimatedGIF.h for a list of error codes<br>
 <br>
@@ -65,7 +81,7 @@ typedef struct gif_info_tag
 ```
 
 ## The Callback Functions
-There are 5 callback functions defined by AnimatedGIF. If you're displaying a GIF from memory, then you only need to provide a single function - GIF_DRAW_CALLBACK because the memory 'file' functions are provided for you inside the AnimatedGIF library code. The example sketches contain code which implements this sufficiently to display most GIFs properly on any LCD. Let's see what's involved in implementing it. Here's the function prototype:<br>
+There are 7 callback functions defined by AnimatedGIF. If you're displaying a GIF from memory, then at a minimum you only need to provide a single function - GIF_DRAW_CALLBACK because the memory 'file' functions are provided for you inside the AnimatedGIF library code. The example sketches contain code which implements this sufficiently to display most GIFs properly on any LCD. Let's see what's involved in implementing it. Here's the function prototype:<br>
 
 ```C
 typedef void (GIF_DRAW_CALLBACK)(GIFDRAW *pDraw);
@@ -97,6 +113,8 @@ typedef void * (GIF_OPEN_CALLBACK)(char *szFilename, int32_t *pFileSize);
 typedef void (GIF_CLOSE_CALLBACK)(void *pHandle);
 typedef int32_t (GIF_READ_CALLBACK)(GIFFILE *pFile, uint8_t *pBuf, int32_t iLen);
 typedef int32_t (GIF_SEEK_CALLBACK)(GIFFILE *pFile, int32_t iPosition);
+typedef void * (GIF_ALLOC_CALLBACK)(uint32_t iSize);
+typedef void (GIF_FREE_CALLBACK)(void *buffer);
 ```
 
 The challenge with the file system callbacks is that file access on Arduino is usually not associated with a simple file handle, but with a C++ class. In order to manage this in a generic way that will work for all possible systems, the AnimatedGIF class holds onto a `void *` pointer which you would like use to hold a class pointer. Let's look at the GIF_CLOSE_CALLBACK function I wrote for the Arduino SD library to understand how this is done:<br>
