@@ -11,18 +11,26 @@ class AnimatedGIF {
   public:
     int open(uint8_t *pData, int iDataSize, GIF_DRAW_CALLBACK *pfnDraw);
     int open(char *szFilename, GIF_OPEN_CALLBACK *pfnOpen, GIF_CLOSE_CALLBACK *pfnClose, GIF_READ_CALLBACK *pfnRead, GIF_SEEK_CALLBACK *pfnSeek, GIF_DRAW_CALLBACK *pfnDraw);
+    int openFLASH(uint8_t *pData, int iDataSize, GIF_DRAW_CALLBACK *pfnDraw);
     void close();
     void reset();
-    void begin(int iEndian);
-    int playFrame(bool bSync, int *delayMilliseconds);
+    void begin(uint8_t ucPaletteType);
+    int playFrame(bool bSync, int *delayMilliseconds, void *pUser);
     int getCanvasWidth();
     int getCanvasHeight();
     int getLastError();
     int getInfo(GIFINFO *pInfo);
+    int allocTurboBuf(GIF_ALLOC_CALLBACK *pfnAlloc);
+    int freeTurboBuf(GIF_FREE_CALLBACK *pfnFree);
+    void setTurboBuf(void *pTurboBuffer);
     int allocFrameBuf(GIF_ALLOC_CALLBACK *pfnAlloc);
     int freeFrameBuf(GIF_FREE_CALLBACK *pfnFree);
+    void setFrameBuf(void *pFrameBuffer);
     uint8_t *getFrameBuf();
+    uint8_t *getTurboBuf();
     int setDrawType(int iType);
+    int getLoopCount();
+    int getComment(char *destBuffer);
 
   private:
     GIFIMAGE _gif;
